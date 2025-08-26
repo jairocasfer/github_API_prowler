@@ -1,0 +1,46 @@
+name: Pipeline de prueba de github API
+
+on:
+    push:
+        branches:
+            - main
+    
+jobs:
+  Assesments:
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+      packages: write
+    
+    steps:
+      - name: Configurar credenciales AWS
+        uses: aws-actions/configure-aws-credentials@v1.7.0
+        with:
+          role-to-assume: arn:aws:iam::976954139503:role/QuickAssessment-Role
+          aws-region: us-east-2
+        
+      - name: Instalar Prowler
+        run: |
+          sudo apt update
+          sudo apt install pipx -y
+          pipx ensurepath
+          pipx install prowler
+          pipx upgrade prowler
+          
+        continue-on-error: true
+
+      - name: Ejecutar Prowler
+        run: |
+          mkdir -p cspm/prowler-output
+          prowler aws -M csv -F general --output-directory ${{ github.workspace }}/cspm/prowler-output 
+        continue-on-error: true
+
+      - name: Obtener reportes
+        uses: actions/upload-artifact@v4
+        with:
+          name: Matriz-scoutsuite
+          retention-days: 1
+          path: |
+            cspm/*.csv
